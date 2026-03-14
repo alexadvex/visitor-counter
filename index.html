@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Visitor Counter</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .widget {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 32px 40px;
+  }
+
+  .label {
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: #aaa;
+    font-weight: 300;
+  }
+
+  .count {
+    font-size: 48px;
+    font-weight: 400;
+    color: #111;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    transition: opacity 0.3s;
+    min-width: 180px;
+    text-align: center;
+  }
+
+  .count.loading { opacity: 0.2; }
+
+  .divider {
+    width: 24px;
+    height: 1px;
+    background: #e0e0e0;
+  }
+
+  .since {
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: #ccc;
+    font-weight: 300;
+  }
+
+  .dot {
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #22c55e;
+    margin-right: 6px;
+    vertical-align: middle;
+    position: relative;
+    top: -1px;
+    animation: blink 2.5s ease infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.2; }
+  }
+</style>
+</head>
+<body>
+<div class="widget">
+  <span class="label">visitors</span>
+  <span class="count loading" id="count">000000</span>
+  <div class="divider"></div>
+  <span class="since">
+    <span class="dot"></span>
+    <span id="since-text">live</span>
+  </span>
+</div>
+
+<script>
+  /* ── CONFIG ── เปลี่ยน NAMESPACE ให้ unique สำหรับ site ของคุณ */
+  const NAMESPACE = 'advex';
+  const KEY       = 'pageviews';
+  const DATE_KEY  = 'vc_since';
+  /* ─────────── */
+
+  const el = document.getElementById('count');
+
+  function fmt(n) {
+    return String(n).padStart(6, '0');
+  }
+
+  function getSince() {
+    let d = localStorage.getItem(DATE_KEY);
+    if (!d) {
+      d = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+      localStorage.setItem(DATE_KEY, d);
+    }
+    return d;
+  }
+
+  async function increment() {
+    try {
+      const res = await fetch(`https://api.counterapi.dev/v1/${NAMESPACE}/${KEY}/up`);
+      const data = await res.json();
+      const count = data.count ?? data.value ?? 0;
+      el.textContent = fmt(count);
+      el.classList.remove('loading');
+      document.getElementById('since-text').textContent = 'since ' + getSince();
+    } catch (e) {
+      const n = parseInt(localStorage.getItem('vc_local') || '0') + 1;
+      localStorage.setItem('vc_local', n);
+      el.textContent = fmt(n);
+      el.classList.remove('loading');
+    }
+  }
+
+  increment();
+</script>
+</body>
+</html>
